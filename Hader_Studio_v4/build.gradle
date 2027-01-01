@@ -1,8 +1,8 @@
 name: Build Hader Studio APK
 
 on:
-  workflow_dispatch:
   push:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -33,18 +33,49 @@ jobs:
         with:
           gradle-version: '8.7'
 
-      - name: Run unit tests
-        working-directory: Hader_Studio_v4
-        run: gradle testDebugUnitTest --stacktrace
+      - name: Find project and build APK
+        shell: bash
+        run: |
+          set -e
 
-      - name: Build APK
-        working-directory: Hader_Studio_v4
-        run: gradle assembleDebug --stacktrace
+          SETTINGS_FILE=$(find . \
+            -type f \
+            \( -name settings.gradle -o -name settings.gradle.kts \) \
+            -not -path '*/.git/*' \
+            -not -path '*/.gradle/*' \
+            -print -quit)
+
+          if [ -z "$SETTINGS_FILE" ]; then
+            echo "ERROR: settings.gradle was not found"
+            find . -maxdepth 5 -type f
+            exit 1
+          fi
+
+          PROJECT_DIR="$(dirname "$SETTINGS_FILE")"
+
+          echo "Found Gradle project: $PROJECT_DIR"
+
+          cd "$PROJECT_DIR"
+
+          gradle testDebugUnitTest --stacktrace
+
+          gradle assembleDebug --stacktrace
+
+          mkdir -p "$GITHUB_WORKSPACE/apk-output"
+
+          find . -type f \
+            -path '*/build/outputs/apk/*/*.apk' \
+            -exec cp {} "$GITHUB_WORKSPACE/apk-output/" \;
+
+          if ! compgen -G "$GITHUB_WORKSPACE/apk-output/*.apk" > /dev/null; then
+            echo "ERROR: APK file was not generated"
+            exit 1
+          fi
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: Hader-Studio-APK
-          path: Hader_Studio_v4/**/build/outputs/apk/debug/*.apk
+          path: apk-output/*.apk
           if-no-files-found: error
           retention-days: 30
