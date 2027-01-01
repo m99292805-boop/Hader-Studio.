@@ -1,13 +1,15 @@
-name: Hader Studio Android Build
+name: Build APK
 
 on:
   push:
-    branches: [main]
   workflow_dispatch:
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Hader_Studio_v4
 
     steps:
       - name: Checkout project
@@ -21,6 +23,8 @@ jobs:
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools'
 
       - name: Install Android SDK packages
         run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
@@ -28,18 +32,17 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.7'
+          gradle-version: '8.9'
 
       - name: Run unit tests
-        run: gradle -p Hader_Studio_v4 testDebugUnitTest --stacktrace
+        run: gradle testDebugUnitTest --stacktrace
 
       - name: Build APK
-        run: gradle -p Hader_Studio_v4 assembleDebug --stacktrace
+        run: gradle assembleDebug --stacktrace
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Hader-Studio-APK
-          path: Hader_Studio_v4/**/build/outputs/apk/debug/*.apk
+          name: Hader-Studio-debug
+          path: Hader_Studio_v4/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
-          retention-days: 30
