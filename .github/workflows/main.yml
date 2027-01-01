@@ -1,10 +1,40 @@
-- name: Run unit tests
-        working-directory: ./Hader_Studio_v4
-        run: gradle testDebugUnitTest --stacktrace
+name: Hader Studio Android Build
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout project
+        uses: actions/checkout@v4
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK packages
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Run unit tests
+        run: gradle -p Hader_Studio_v4 testDebugUnitTest --stacktrace
 
       - name: Build APK
-        working-directory: ./Hader_Studio_v4
-        run: gradle assembleDebug --stacktrace
+        run: gradle -p Hader_Studio_v4 assembleDebug --stacktrace
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
