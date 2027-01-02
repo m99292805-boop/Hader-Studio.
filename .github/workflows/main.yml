@@ -7,42 +7,41 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: Hader_Studio_v4
-
     steps:
-      - name: Checkout project
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Setup Java 17
-        uses: actions/setup-java@v4
+      - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
+      - uses: android-actions/setup-android@v3
         with:
           packages: 'platform-tools'
 
       - name: Install Android SDK packages
         run: sdkmanager "platforms;android-34" "build-tools;34.0.0"
 
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
 
+      - name: Find project
+        run: |
+          find . -name settings.gradle
+          f=$(find . -name settings.gradle | head -n 1)
+          if [ -z "$f" ]; then echo "settings.gradle not found"; ls -R; exit 1; fi
+          echo "PROJECT=$(dirname "$f")" >> "$GITHUB_ENV"
+
       - name: Run unit tests
-        run: gradle testDebugUnitTest --stacktrace
+        run: gradle -p "$PROJECT" testDebugUnitTest --stacktrace
 
       - name: Build APK
-        run: gradle assembleDebug --stacktrace
+        run: gradle -p "$PROJECT" assembleDebug --stacktrace
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: Hader-Studio-debug
-          path: Hader_Studio_v4/app/build/outputs/apk/debug/*.apk
+          path: '**/build/outputs/apk/debug/*.apk'
           if-no-files-found: error
